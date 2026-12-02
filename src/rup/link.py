@@ -59,11 +59,9 @@ class ModelLink:
     def __init__(self, cpu):
         self._cpu = cpu
         self._now = 0.0
-        self._last_rx = 0.0
 
     def write(self, data):
         self._cpu.rx(data)
-        self._last_rx = self._now
 
     def read(self):
         if not self._cpu.out:
@@ -74,7 +72,7 @@ class ModelLink:
 
     def sleep(self, seconds):
         self._now += seconds
-        self._cpu.idle((self._now - self._last_rx) * 1000)
+        self._cpu.advance(seconds * 1000)
 
     def now(self):
         return self._now

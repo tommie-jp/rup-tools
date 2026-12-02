@@ -163,8 +163,8 @@ def test_a_second_move_in_a_row_is_caught_even_if_it_would_be_legal_later():
 
 def test_a_cpu_that_reports_its_board_all_the_time_conforms():
     class ChattyCpu(Cpu):
-        def idle(self, ms):
-            super().idle(ms)
+        def advance(self, ms):
+            super().advance(ms)
             self.tx("BS" + self.board)
 
     assert ids(run(ChattyCpu("full")), "fail") == set()

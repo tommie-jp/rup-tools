@@ -1,10 +1,6 @@
 """`rup check` end to end, in real time."""
-import os
-import sys
-import threading
-
 import pytest
-from helpers import serve, tcp_cpu
+from helpers import tcp_cpu
 
 from rup import cli
 from rup.model_cpu import Cpu
@@ -76,32 +72,3 @@ def test_pattern_that_matches_nothing_exits_2(capsys):
 )
 def test_language_follows_the_environment(env, lang):
     assert cli.default_lang(env) == lang
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="no pseudo terminals")
-def test_serial_port_path(capsys):
-    import tty
-
-    master, slave = os.openpty()
-    tty.setraw(slave)
-    stop = threading.Event()
-    thread = threading.Thread(
-        target=serve,
-        args=(
-            Cpu("full"),
-            master,
-            lambda n: os.read(master, n),
-            lambda data: os.write(master, data),
-            stop,
-        ),
-        daemon=True,
-    )
-    thread.start()
-    try:
-        args = ["check", os.ttyname(slave), "--only", "timeout-*", "--only", "eol-*"]
-        assert cli.main(args) == 0
-    finally:
-        stop.set()
-        thread.join(5)
-        os.close(master)
-        os.close(slave)

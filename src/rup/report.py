@@ -43,6 +43,10 @@ TEXT = {
         "(TX and RX crossed), and that the CPU is running.",
         "no_match": "no test matches {patterns}",
         "interrupted": "interrupted",
+        # rup sim
+        "sim_ready": "{mode} CPU ready, Ctrl-C to stop. Port: {port}",
+        "connected": "connected: {peer}",
+        "disconnected": "disconnected",
     },
     "ja": {
         "timeout": "{ms} ms 以内に行が届かない。期待: {wanted}",
@@ -81,6 +85,9 @@ TEXT = {
         "CPU が動いているかを確かめてください。",
         "no_match": "{patterns} に合う試験がない",
         "interrupted": "中断した",
+        "sim_ready": "模擬 CPU（{mode}）を開始。Ctrl-C で終了。ポート: {port}",
+        "connected": "接続: {peer}",
+        "disconnected": "切断",
     },
 }
 
