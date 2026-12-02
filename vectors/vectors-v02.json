@@ -1,0 +1,716 @@
+{
+  "format": 1,
+  "rup": "02",
+  "defaults": {"timeout_ms": 1000},
+  "ignore": [
+    "^ST[ -~]*$",
+    "^NC[0-9]+,[0-9]+$",
+    "^BS[012]{64}$",
+    "^\\+(SB|SW|MO|PA|BO|EB|EW|ED)$"
+  ],
+  "before_each": [
+    {"send": "ED\r\n"},
+    {"drain_ms": 300}
+  ],
+  "cases": [
+    {
+      "id": "query-pi",
+      "ref": "7.1 #10",
+      "level": "required",
+      "title": {
+        "en": "PI is answered with +PI, once, with no echo",
+        "ja": "PI に +PI を 1 回だけ返す。エコーしない"
+      },
+      "steps": [
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "query-ve-format",
+      "ref": "7.2 #10",
+      "level": "required",
+      "title": {
+        "en": "+VE carries the 2-digit protocol version and a name of 0-16 printable characters",
+        "ja": "+VE は 2 桁のプロトコルバージョンと、0〜16 文字の名前"
+      },
+      "steps": [
+        {"send": "VE\r\n"},
+        {"expect": "^\\+VE02[ -~]{0,16}$"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "query-ca-format",
+      "ref": "7.2 #11",
+      "level": "required",
+      "title": {
+        "en": "+CA lists 2-letter mnemonics separated by single spaces",
+        "ja": "+CA は 2 文字の mnemonic を空白 1 つで区切って並べる"
+      },
+      "steps": [
+        {"send": "CA\r\n"},
+        {"expect": "^\\+CA( [A-Z]{2}(:[!-~]*)?)+$"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "query-back-to-back",
+      "ref": "11",
+      "level": "required",
+      "title": {
+        "en": "Queries sent in one burst are all answered, in order (RX must not drop bytes while TX is busy)",
+        "ja": "続けて送ったクエリに、順番どおり全部応答する（送信中も受信を取りこぼさない）"
+      },
+      "steps": [
+        {"send": "PI\r\nVE\r\nCA\r\nPI\r\n"},
+        {"expect": "^\\+PI$"},
+        {"expect": "^\\+VE02[ -~]{0,16}$"},
+        {"expect": "^\\+CA( [A-Z]{2}(:[!-~]*)?)+$"},
+        {"expect": "^\\+PI$"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "empty-line",
+      "ref": "5.1",
+      "level": "required",
+      "title": {
+        "en": "An empty line (CR+LF only) is dropped silently",
+        "ja": "空行（CR+LF だけ）は黙って捨てる"
+      },
+      "steps": [
+        {"send": "\r\n"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "empty-lines-then-pi",
+      "ref": "5.1",
+      "level": "required",
+      "title": {
+        "en": "Empty lines before a command do not disturb it",
+        "ja": "空行のあとのコマンドは普通に処理する"
+      },
+      "steps": [
+        {"send": "\r\n\r\n\r\nPI\r\n"},
+        {"expect": "^\\+PI$"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "eol-lf-only",
+      "ref": "5.2",
+      "level": "required",
+      "title": {
+        "en": "LF without a preceding CR: exactly one error line, then the parser recovers",
+        "ja": "LF の直前が CR でない。エラーを 1 回だけ返し、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "PI\n"},
+        {"expect_error": "03"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "eol-cr-then-char",
+      "ref": "5.2",
+      "level": "required",
+      "title": {
+        "en": "CR followed by a byte other than LF; the rest up to the next LF (VE) is discarded: exactly one error line, then the parser recovers",
+        "ja": "CR の直後が LF でない。次の LF まで捨てるので VE には応答しない。エラーを 1 回だけ返し、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "PI\rVE\r\n"},
+        {"expect_error": "03"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "eol-cr-cr-lf",
+      "ref": "5.2",
+      "level": "required",
+      "title": {
+        "en": "CR followed by CR: exactly one error line, then the parser recovers",
+        "ja": "CR の直後が CR。エラーを 1 回だけ返し、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "PI\r\r\n"},
+        {"expect_error": "03"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "eol-bare-lf",
+      "ref": "5.2",
+      "level": "required",
+      "title": {
+        "en": "A lone LF is not an empty line: exactly one error line, then the parser recovers",
+        "ja": "LF 単独は空行ではない。エラーを 1 回だけ返し、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "\n"},
+        {"expect_error": "03"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "char-tab",
+      "ref": "5",
+      "level": "required",
+      "title": {
+        "en": "TAB (0x09) in a line: exactly one error line, the line is discarded, then the parser recovers",
+        "ja": "タブ (0x09)を含む行。エラーを 1 回だけ返してその行を捨て、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "P\tI\r\n"},
+        {"expect_error": "07"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "char-nul",
+      "ref": "5",
+      "level": "required",
+      "title": {
+        "en": "NUL (0x00) in a line: exactly one error line, the line is discarded, then the parser recovers",
+        "ja": "NUL (0x00)を含む行。エラーを 1 回だけ返してその行を捨て、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "P\u0000I\r\n"},
+        {"expect_error": "07"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "char-del",
+      "ref": "5",
+      "level": "required",
+      "title": {
+        "en": "DEL (0x7F) in a line: exactly one error line, the line is discarded, then the parser recovers",
+        "ja": "DEL (0x7F)を含む行。エラーを 1 回だけ返してその行を捨て、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "PI\u007f\r\n"},
+        {"expect_error": "07"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "char-0x80",
+      "ref": "5",
+      "level": "required",
+      "title": {
+        "en": "byte 0x80 in a line: exactly one error line, the line is discarded, then the parser recovers",
+        "ja": "0x80 のバイトを含む行。エラーを 1 回だけ返してその行を捨て、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "P\u0080I\r\n"},
+        {"expect_error": "07"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "char-0xff",
+      "ref": "5",
+      "level": "required",
+      "title": {
+        "en": "byte 0xFF in a line: exactly one error line, the line is discarded, then the parser recovers",
+        "ja": "0xFF のバイトを含む行。エラーを 1 回だけ返してその行を捨て、次の行から復帰する"
+      },
+      "steps": [
+        {"send": "\u00ffPI\r\n"},
+        {"expect_error": "07"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "cmd-lowercase",
+      "ref": "5.1",
+      "level": "required",
+      "title": {
+        "en": "A lowercase command gets exactly one error line",
+        "ja": "小文字のコマンドに、エラーを 1 回だけ返す"
+      },
+      "steps": [
+        {"send": "pi\r\n"},
+        {"expect_error": "02"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "cmd-mixed-case",
+      "ref": "5.1",
+      "level": "required",
+      "title": {
+        "en": "A mixed-case command gets exactly one error line",
+        "ja": "大文字と小文字が混ざったコマンドに、エラーを 1 回だけ返す"
+      },
+      "steps": [
+        {"send": "Pi\r\n"},
+        {"expect_error": "02"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "cmd-unknown",
+      "ref": "5.1",
+      "level": "required",
+      "title": {
+        "en": "An unknown command gets exactly one error line",
+        "ja": "未知のコマンドに、エラーを 1 回だけ返す"
+      },
+      "steps": [
+        {"send": "AA\r\n"},
+        {"expect_error": "01"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "cmd-one-letter",
+      "ref": "5.1",
+      "level": "required",
+      "title": {
+        "en": "A one-letter line gets exactly one error line",
+        "ja": "1 文字だけの行に、エラーを 1 回だけ返す"
+      },
+      "steps": [
+        {"send": "Q\r\n"},
+        {"expect_error": "01"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "x-unhandled-silent",
+      "ref": "7.1 #12",
+      "level": "required",
+      "title": {
+        "en": "An X* command with no handler is dropped silently (no error)",
+        "ja": "ハンドラのない X* は、エラーも返さず黙って捨てる"
+      },
+      "unless_ca": ["XZ"],
+      "steps": [
+        {"send": "XZ\r\n"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "x-xi",
+      "ref": "7.2 #12",
+      "level": "required",
+      "title": {
+        "en": "XI listed in +CA is answered with +XI or an error line",
+        "ja": "+CA に載せた XI には、+XI かエラーを返す"
+      },
+      "requires_ca": ["XI"],
+      "steps": [
+        {"send": "XI\r\n"},
+        {"expect": "^(\\+XI[ -~]*|-[0-9]{2}( [ -~]{0,64})?)$"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "x-xb",
+      "ref": "7.2 #12",
+      "level": "required",
+      "title": {
+        "en": "XB listed in +CA is answered with +XB or an error line",
+        "ja": "+CA に載せた XB には、+XB かエラーを返す"
+      },
+      "requires_ca": ["XB"],
+      "steps": [
+        {"send": "XB\r\n"},
+        {"expect": "^(\\+XB[ -~]*|-[0-9]{2}( [ -~]{0,64})?)$"},
+        {"silence_ms": 300}
+      ]
+    },
+    {
+      "id": "idle-mo-discarded",
+      "ref": "12",
+      "level": "required",
+      "title": {
+        "en": "MO received in IDLE is discarded (an optional -06 is allowed); no move is sent",
+        "ja": "IDLE で受けた MO は捨てる（-06 は返してもよい）。着手は送らない"
+      },
+      "ignore": ["^-(06|00)( [ -~]{0,64})?$"],
+      "steps": [
+        {"send": "MOd3\r\n"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "idle-pa-discarded",
+      "ref": "12",
+      "level": "required",
+      "title": {
+        "en": "PA received in IDLE is discarded (an optional -06 is allowed); no move is sent",
+        "ja": "IDLE で受けた PA は捨てる（-06 は返してもよい）。着手は送らない"
+      },
+      "ignore": ["^-(06|00)( [ -~]{0,64})?$"],
+      "steps": [
+        {"send": "PA\r\n"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "idle-end-discarded",
+      "ref": "12",
+      "level": "required",
+      "title": {
+        "en": "EB received in IDLE is discarded (an optional -06 is allowed); no move is sent",
+        "ja": "IDLE で受けた EB は捨てる（-06 は返してもよい）。着手は送らない"
+      },
+      "ignore": ["^-(06|00)( [ -~]{0,64})?$"],
+      "steps": [
+        {"send": "EB\r\n"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "game-sb-first-move",
+      "ref": "7.1 #1",
+      "level": "required",
+      "title": {
+        "en": "After SB the CPU plays a legal first move as black",
+        "ja": "SB を受けたら、黒として合法な初手を指す"
+      },
+      "steps": [
+        {"send": "SB\r\n"},
+        {"expect": "^MO(c4|d3|e6|f5)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "game-sw-reply",
+      "ref": "7.1 #2",
+      "level": "required",
+      "title": {
+        "en": "After SW and the opponent's MOf5 the CPU plays a legal reply as white",
+        "ja": "SW と相手の MOf5 を受けたら、白として合法な手を指す"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "game-queries-in-wait-opp",
+      "ref": "12",
+      "level": "required",
+      "title": {
+        "en": "PI, VE and CA are answered while waiting for the opponent",
+        "ja": "相手の手を待つ間も、PI・VE・CA に応答する"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"},
+        {"send": "VE\r\n"},
+        {"expect": "^\\+VE02[ -~]{0,16}$"},
+        {"send": "CA\r\n"},
+        {"expect": "^\\+CA( [A-Z]{2}(:[!-~]*)?)+$"},
+        {"silence_ms": 300},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "game-end-returns-to-idle",
+      "ref": "12",
+      "level": "required",
+      "title": {
+        "en": "EB / EW end the game; a following SB starts a new game from the initial position",
+        "ja": "EB・EW で終局する。続く SB で、初期局面から新しい対局が始まる"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "EB\r\n"},
+        {"send": "SW\r\n"},
+        {"send": "EW\r\n"},
+        {"silence_ms": 300},
+        {"send": "SB\r\n"},
+        {"expect": "^MO(c4|d3|e6|f5)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "game-bo-ignored-in-game",
+      "ref": "11",
+      "level": "required",
+      "title": {
+        "en": "BO received during a game does not overwrite the board (MOf5 is legal only on the original board)",
+        "ja": "対局中に受けた BO では盤面を上書きしない（MOf5 は元の盤面でだけ合法）"
+      },
+      "ignore": ["^-(06|00)( [ -~]{0,64})?$"],
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "BO2100000000000000000000000000000000000000000000000000000000000000\r\n"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "coord-out-of-range",
+      "ref": "8",
+      "level": "required",
+      "title": {
+        "en": "Bad coordinate (out of range): exactly one error line, and the game continues",
+        "ja": "座標の書式違反（範囲外）。エラーを 1 回だけ返し、対局は続く"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "MOz9\r\n"},
+        {"expect_error": "04"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "coord-swapped",
+      "ref": "8",
+      "level": "required",
+      "title": {
+        "en": "Bad coordinate (row before column): exactly one error line, and the game continues",
+        "ja": "座標の書式違反（行と列が逆）。エラーを 1 回だけ返し、対局は続く"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "MO9d\r\n"},
+        {"expect_error": "04"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "coord-uppercase",
+      "ref": "8",
+      "level": "required",
+      "title": {
+        "en": "Bad coordinate (uppercase column): exactly one error line, and the game continues",
+        "ja": "座標の書式違反（列が大文字）。エラーを 1 回だけ返し、対局は続く"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "MOD3\r\n"},
+        {"expect_error": "04"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "coord-space",
+      "ref": "8",
+      "level": "required",
+      "title": {
+        "en": "Bad coordinate (a space after MO): exactly one error line, and the game continues",
+        "ja": "座標の書式違反（MO の後に空白）。エラーを 1 回だけ返し、対局は続く"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "MO d3\r\n"},
+        {"expect_error": "04"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "coord-separator",
+      "ref": "8",
+      "level": "required",
+      "title": {
+        "en": "Bad coordinate (a separator inside the coordinate): exactly one error line, and the game continues",
+        "ja": "座標の書式違反（座標の途中に区切り文字）。エラーを 1 回だけ返し、対局は続く"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "MOd-3\r\n"},
+        {"expect_error": "04"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "coord-too-short",
+      "ref": "8",
+      "level": "required",
+      "title": {
+        "en": "Bad coordinate (the row is missing): exactly one error line, and the game continues",
+        "ja": "座標の書式違反（行がない）。エラーを 1 回だけ返し、対局は続く"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "MOd\r\n"},
+        {"expect_error": "04"},
+        {"silence_ms": 300},
+        {"send": "MOf5\r\n"},
+        {"expect": "^MO(d6|f4|f6)$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "move-illegal",
+      "ref": "7.3",
+      "level": "recommended",
+      "title": {
+        "en": "An illegal move from the host is answered with -05 (or RS to request a resync)",
+        "ja": "ホストから届いた非合法な着手には、-05（または再同期を求める RS）を返す"
+      },
+      "steps": [
+        {"send": "SW\r\n"},
+        {"send": "MOa1\r\n"},
+        {"expect": "^(-(05|00)( [ -~]{0,64})?|RS)$"},
+        {"silence_ms": 300},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "timeout-inter-character",
+      "ref": "6",
+      "level": "recommended",
+      "title": {
+        "en": "A line interrupted for more than 100 ms is discarded (UART links only)",
+        "ja": "途中で 100 ms を超えて止まった行は捨てる（UART 区間だけ）"
+      },
+      "steps": [
+        {"send": "P"},
+        {"pause_ms": 300},
+        {"send": "I\r\n"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "bo-line-survives",
+      "ref": "7.1 #5",
+      "level": "required",
+      "title": {
+        "en": "A 68-byte BO line does not break the parser, even if BO is not implemented",
+        "ja": "68 バイトの BO の行でパーサが壊れない（BO を実装していなくても）"
+      },
+      "ignore": ["^-[0-9]{2}( [ -~]{0,64})?$"],
+      "steps": [
+        {"send": "BO0000000000000000000000000002100000012000000000000000000000000000\r\n"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "bo-accepted-in-idle",
+      "ref": "7.1 #5",
+      "level": "required",
+      "title": {
+        "en": "BO in IDLE is accepted without an error",
+        "ja": "IDLE で受けた BO は、エラーなしで受け付ける"
+      },
+      "requires_ca": ["BO"],
+      "steps": [
+        {"send": "BO0000000000000000000000000002100000012000000000000000000000000000\r\n"},
+        {"silence_ms": 300},
+        {"send": "PI\r\n"},
+        {"expect": "^\\+PI$"}
+      ]
+    },
+    {
+      "id": "bo-then-sb",
+      "ref": "8",
+      "level": "required",
+      "title": {
+        "en": "BO sets the position: black at e2 and white at f2 leave g2 as black's only move",
+        "ja": "BO で局面が入る。黒 e2・白 f2 だけの局面で、黒の合法手は g2 だけ"
+      },
+      "requires_ca": ["BO"],
+      "steps": [
+        {"send": "BO0000000000001200000000000000000000000000000000000000000000000000\r\n"},
+        {"send": "SB\r\n"},
+        {"expect": "^MOg2$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "bo-then-opponent-pass",
+      "ref": "7.1 #4",
+      "level": "required",
+      "title": {
+        "en": "After the opponent's PA the CPU moves: white at a1 and black at b1 leave c1 as white's only move",
+        "ja": "相手の PA を受けたら指す。白 a1・黒 b1 だけの局面で、白の合法手は c1 だけ"
+      },
+      "requires_ca": ["BO"],
+      "steps": [
+        {"send": "BO2100000000000000000000000000000000000000000000000000000000000000\r\n"},
+        {"send": "SW\r\n"},
+        {"silence_ms": 300},
+        {"send": "PA\r\n"},
+        {"expect": "^MOc1$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    },
+    {
+      "id": "bo-cpu-must-pass",
+      "ref": "7.2 #2",
+      "level": "required",
+      "title": {
+        "en": "The CPU sends PA when it has no legal move",
+        "ja": "合法手がないとき、CPU は PA を送る"
+      },
+      "requires_ca": ["BO"],
+      "steps": [
+        {"send": "BO0000000000001200000000000000000000000000000000000000000000000000\r\n"},
+        {"send": "SW\r\n"},
+        {"send": "MOg2\r\n"},
+        {"expect": "^PA$", "timeout_ms": 30000},
+        {"send": "ED\r\n"}
+      ]
+    }
+  ]
+}
