@@ -17,6 +17,13 @@ uv tool install git+https://github.com/tommie-jp/rup-tools
 rup check /dev/ttyUSB0 --baud 115200
 ```
 
+From a checkout of this repository, without installing:
+
+```bash
+scripts/check.sh /dev/ttyUSB0 --baud 115200
+scripts/check.sh /dev/ttyUSB0 --only 'eol-*'
+```
+
 On Windows the port is a name such as `COM3`. Use `socket://HOST:PORT` for a CPU
 behind TCP. The CPU must be running and idle (no game in progress), and no other
 program may have the port open.
@@ -53,6 +60,7 @@ move is legal in a full game as black and as white. Recovery with `RE` and `RS`
 | `src/rup/reversi.py` | Reversi rules |
 | `src/rup/data/vectors-v02.json` | Copy of the vectors from the specification repository |
 | `scripts/gen_vectors.py` | Generates the vectors |
+| `scripts/*.sh` | Shortcuts: `check.sh`, `test.sh`, `update-vectors.sh` |
 | `docs/対応ツール検討.md` | Design notes for the tools (Japanese) |
 
 ## Scope
@@ -69,16 +77,12 @@ Playing against a CPU and refereeing CPU-vs-CPU games are out of scope. See
 ## Development
 
 ```bash
-uv run pytest
+scripts/test.sh
 ```
 
-To also check that the copy of the vectors matches the authoritative file, point
-`RUP_SPEC_DIR` at a checkout of the specification repository. Without it, that
-test is skipped. CI always runs it against the `main` branch.
-
-```bash
-RUP_SPEC_DIR=/path/to/reversi-uart-protocol uv run pytest
-```
+This clones the specification repository from GitHub into a temporary directory
+and also checks that the copy of the vectors matches the authoritative file. CI
+makes the same check. Offline, run `uv run pytest`, which skips it.
 
 ## Updating the vectors
 
@@ -87,11 +91,10 @@ repository. The copy here was taken from commit `ad8bb20`. It is generated, so d
 not edit the JSON by hand in either repository. To change the vectors:
 
 1. Edit `scripts/gen_vectors.py`.
-2. Run `uv run python scripts/gen_vectors.py src/rup/data/vectors-v02.json`.
-3. Run `uv run pytest`.
-4. Copy the file to the specification repository, then commit and push it there
-   first. CI here fails until the two files match.
-5. Update the commit hash above, and commit the change here.
+2. Run `scripts/update-vectors.sh`. It regenerates the file and runs the tests.
+3. Copy the file to the specification repository, then commit and push it there
+   first. `scripts/test.sh` and CI here fail until the two files match.
+4. Update the commit hash above, and commit the change here.
 
 ## License
 
