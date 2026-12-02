@@ -33,15 +33,26 @@ Playing against a CPU and refereeing CPU-vs-CPU games are out of scope. See
 uv run pytest
 ```
 
+To also check that the copy of the vectors matches the authoritative file, point
+`RUP_SPEC_DIR` at a checkout of the specification repository. Without it, that
+test is skipped. CI always runs it against the `main` branch.
+
+```bash
+RUP_SPEC_DIR=/path/to/reversi-uart-protocol uv run pytest
+```
+
 ## Updating the vectors
 
 The authoritative file is `conformance/vectors-v02.json` in the specification
-repository. The copy here was taken from commit `ad8bb20`. To change the vectors:
+repository. The copy here was taken from commit `ad8bb20`. It is generated, so do
+not edit the JSON by hand in either repository. To change the vectors:
 
 1. Edit `scripts/gen_vectors.py`.
 2. Run `uv run python scripts/gen_vectors.py vectors/vectors-v02.json`.
 3. Run `uv run pytest`.
-4. Copy the file to the specification repository and commit it there.
+4. Copy the file to the specification repository, then commit and push it there
+   first. CI here fails until the two files match.
+5. Update the commit hash above, and commit the change here.
 
 ## License
 
