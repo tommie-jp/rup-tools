@@ -14,11 +14,18 @@ permissions:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.10", "3.14"]
+        # The oldest supported Python and the newest; one is enough on Windows
+        include:
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: ubuntu-latest, python: "3.14" }
+          - { os: windows-latest, python: "3.14" }
     steps:
+      # Windows would check out the specification repository with CRLF
+      - run: git config --global core.autocrlf input
       - uses: actions/checkout@v7
         with:
           persist-credentials: false

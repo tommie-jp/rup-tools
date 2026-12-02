@@ -1,0 +1,2 @@
+# The vectors are compared byte by byte, and bash needs LF in scripts
+* text=auto eol=lf

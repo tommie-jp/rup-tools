@@ -287,5 +287,6 @@ ids = [c["id"] for c in cases]
 assert len(ids) == len(set(ids))
 assert json.loads(text)["cases"] == cases
 assert all(ord(ch) < 0x7f or ord(ch) > 0xff for ch in text if ch != "\n")
-open(sys.argv[1], "w", encoding="utf-8").write(text)
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+    f.write(text)
 print(len(cases), "cases")
