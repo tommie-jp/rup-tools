@@ -15,6 +15,9 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.14"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,6 +29,6 @@ jobs:
           path: spec
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.1
-      - run: uv run --locked pytest
+      - run: uv run --locked --python ${{ matrix.python }} pytest --cov=rup --cov-fail-under=80
         env:
           RUP_SPEC_DIR: ${{ github.workspace }}/spec
