@@ -16,6 +16,17 @@ the conformance test vectors.
 | `scripts/gen_vectors.py` | Generates the vectors |
 | `vectors/vectors-v02.json` | Copy of the vectors from the specification repository |
 
+## Scope
+
+Two commands are planned:
+
+- `rup check`: runs the conformance tests against a CPU
+- `rup sim`: a model CPU that other programs can connect to
+
+Playing against a CPU and refereeing CPU-vs-CPU games are out of scope. See
+[tommie-reversi](https://github.com/tommie-jp/tommie-reversi) and
+[verilog-reversi-league](https://github.com/tommie-jp/verilog-reversi-league).
+
 ## Development
 
 ```bash
