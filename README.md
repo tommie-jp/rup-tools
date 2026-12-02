@@ -15,6 +15,7 @@ the conformance test vectors.
 | `src/rup/runner.py` | Runs the vectors against the model CPU, with simulated time |
 | `scripts/gen_vectors.py` | Generates the vectors |
 | `vectors/vectors-v02.json` | Copy of the vectors from the specification repository |
+| `docs/対応ツール検討.md` | Design notes for the tools (Japanese) |
 
 ## Scope
 
@@ -57,5 +58,6 @@ not edit the JSON by hand in either repository. To change the vectors:
 ## License
 
 The code is under the [MIT License](LICENSE). `vectors/vectors-v02.json` is part
-of the specification and is under
+of the specification, and `docs/対応ツール検討.md` was moved from its repository.
+Both are under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
